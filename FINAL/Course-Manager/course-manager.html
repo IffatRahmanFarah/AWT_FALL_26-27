@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Courses</title>
+  <!-- React + Babel from CDN (needs internet) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #eef1f4; color: #222; }
+    main { max-width: 560px; margin: 40px auto; padding: 24px; background: #f8f9fa; border-radius: 12px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .row input { flex: 1; padding: 6px; }
+    .search { width: 100%; padding: 6px; margin-bottom: 16px; box-sizing: border-box; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; background: #fff; }
+    .card h3 { margin: 0 0 6px; }
+    .meta { display: flex; align-items: center; gap: 12px; }
+    .popular { color: #d9480f; font-weight: 600; }
+    .actions { margin-left: auto; display: flex; gap: 6px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const initialCourses = [
+      { id: 1, name: "Web Technologies", students: 40 },
+      { id: 2, name: "Data Structures", students: 35 },
+      { id: 3, name: "Machine Learning", students: 0 },
+    ];
+
+    // Step 1: Header component
+    function Header({ total }) {
+      return (
+        <header style={{ marginBottom: 16 }}>
+          <h1 style={{ margin: 0 }}>Course Manager ⚛️</h1>
+          <p style={{ margin: "4px 0 0", color: "#555" }}>Total courses: {total}</p>
+        </header>
+      );
+    }
+
+    // Step 2 + 3: CourseCard with props and conditional "Popular"
+    function CourseCard({ name, students, onAddStudent, onDelete }) {
+      return (
+        <div className="card">
+          <h3>{name}</h3>
+          <div className="meta">
+            <span>{students} students</span>
+            {students >= 40 && <span className="popular">🔥 Popular</span>}
+            <span className="actions">
+              <button onClick={onAddStudent}>+1 student</button>
+              <button onClick={onDelete}>Delete</button>
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [courses, setCourses] = useState(initialCourses);   // Step 5
+      const [newName, setNewName] = useState("");               // Step 6
+      const [showList, setShowList] = useState(true);           // Step 7
+      const [search, setSearch] = useState("");                 // Extra 3
+
+      // Step 8
+      useEffect(() => {
+        document.title = `Courses: ${courses.length}`;
+      }, [courses.length]);
+
+      function handleAdd() {
+        const name = newName.trim();
+        if (name === "") return;
+        setCourses([...courses, { id: Date.now(), name, students: 0 }]);
+        setNewName("");
+      }
+
+      const addStudent = (id) =>
+        setCourses(courses.map((c) => (c.id === id ? { ...c, students: c.students + 1 } : c)));
+      const deleteCourse = (id) => setCourses(courses.filter((c) => c.id !== id));
+
+      const visible = courses.filter((c) =>
+        c.name.toLowerCase().includes(search.trim().toLowerCase())
+      );
+
+      return (
+        <main>
+          <Header total={courses.length} />
+          <div className="row">
+            <input
+              placeholder="New course name"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+            />
+            <button onClick={handleAdd}>Add</button>
+            <button onClick={() => setShowList(!showList)}>{showList ? "Hide" : "Show"}</button>
+          </div>
+          <input
+            className="search"
+            placeholder="Search courses..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {showList ? (
+            courses.length === 0 ? (
+              <p>No courses yet</p>
+            ) : visible.length === 0 ? (
+              <p>No courses match “{search}”</p>
+            ) : (
+              visible.map((c) => (
+                <CourseCard
+                  key={c.id}
+                  name={c.name}
+                  students={c.students}
+                  onAddStudent={() => addStudent(c.id)}
+                  onDelete={() => deleteCourse(c.id)}
+                />
+              ))
+            )
+          ) : (
+            <p style={{ color: "#888" }}>List is hidden</p>
+          )}
+        </main>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
